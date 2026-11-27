@@ -22,5 +22,18 @@
     "registrationUrl": "",
     "description": "The second tournament round of the Fall 2026 season. Same as always: a 5,000-point attendance bonus at the door, buy in for the night's stack, one re-buy if you need it. Points carry over from Round 1, so newcomers are still very welcome and will be brought up to speed before the first hand.",
     "status": "upcoming"
+  },
+  {
+    "id": "evt-f26-finale",
+    "title": "Season finale (final table + bonus tournament)",
+    "date": "2026-11-28",
+    "time": "11:00",
+    "endTime": "18:00",
+    "timeNote": "registration 10:00 to 10:45, in person",
+    "location": "Abels Utsikt, 12th floor of Nils Henrik Abels hus",
+    "locationUrl": "https://link.mazemap.com/UljiRAU2",
+    "registrationUrl": "",
+    "description": "The final table is the nine players with the most points who turn up. If someone in the top nine is not there, their seat goes to the next on the leaderboard. Starting stacks follow the leaderboard, so first place starts as chip leader, and the top three get trophies, prizes and eternal glory. Everyone else can play the bonus tournament, open to all: the winner gets a prize and bragging rights, and there is a bad beat prize for the unluckiest hand. Both start at 11:00 sharp. Be there by 10:45 at the latest to keep a final table seat; we will be strict about that and relaxed about everything else. Bring a generous packed lunch and a water bottle. Last hand is 18:00 at the latest.",
+    "status": "upcoming"
   }
 ]

@@ -942,7 +942,9 @@ code, kbd, samp {
               transform var(--dur) var(--ease);
 }
 
-@media (max-width: 720px) {
+/* 960, not 720: with Hall of fame in it, the Norwegian bar needs about 920px
+   before it runs into the Report button. Below that it folds into the menu. */
+@media (max-width: 960px) {
   .nav__toggle { display: flex; }
 
   .nav__links {

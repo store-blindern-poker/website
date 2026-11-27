@@ -39,6 +39,7 @@
           <a href="index.html" class="nav__link">Home</a>
           <a href="events.html" class="nav__link">Events</a>
           <a href="leaderboard.html" class="nav__link">Leaderboard</a>
+          <a href="hall-of-fame.html" class="nav__link">Hall of fame</a>
           <a href="rules.html" class="nav__link">Rules</a>
           <a href="login.html" class="nav__link">Member login</a>
         </div>
@@ -778,6 +779,33 @@
                 <label class="label" for="hof-album">Album link (optional)</label>
                 <input class="input" id="hof-album" type="url" maxlength="500" inputmode="url"
                        autocapitalize="off" spellcheck="false" placeholder="https://photos.google.com/share/…">
+              </div>
+              <!-- 0028. /no/hall-of-fame shows these, and falls back to the
+                   English above wherever one is left empty. -->
+              <h4 class="card__title" style="margin-top: var(--space-xl);">På norsk (optional)</h4>
+              <p class="help" style="margin-bottom: var(--space-md);">For the Norwegian page. Anything
+              left empty shows in English there. For results, add a second
+              <span class="mono">|</span> with the Norwegian note:
+              <span class="mono">2. The Goass | Out in level 21 | Ute i level 21</span>.</p>
+              <div class="field-row">
+                <div class="field">
+                  <label class="label" for="hof-season-nb">Sesong</label>
+                  <input class="input" id="hof-season-nb" type="text" maxlength="60" lang="nb"
+                         placeholder="Sesong 3, høsten 2026">
+                </div>
+                <div class="field">
+                  <label class="label" for="hof-title-nb">Tittel</label>
+                  <input class="input" id="hof-title-nb" type="text" maxlength="80" lang="nb"
+                         placeholder="Finalen i sesong 3">
+                </div>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-description-nb">Hva som skjedde</label>
+                <textarea class="input" id="hof-description-nb" rows="4" maxlength="1500" lang="nb"></textarea>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-photo-alt-nb">Bildebeskrivelse</label>
+                <input class="input" id="hof-photo-alt-nb" type="text" maxlength="200" lang="nb">
               </div>
               <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
                 <button class="btn btn--primary" id="hof-save" type="submit">Save entry</button>

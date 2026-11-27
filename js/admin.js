@@ -1681,7 +1681,10 @@
 
   function resultsToText(list) {
     return (list || []).map(function (r) {
-      return r.place + '. ' + r.pseudonym + (r.detail ? ' | ' + r.detail : '');
+      var line = r.place + '. ' + r.pseudonym;
+      if (r.detail || r.detail_nb) { line += ' | ' + (r.detail || ''); }
+      if (r.detail_nb) { line += ' | ' + r.detail_nb; }
+      return line;
     }).join('\n');
   }
 
@@ -1697,7 +1700,12 @@
         return { error: 'Line ' + (i + 1) + ' needs a place number first, like "3. Kitaï".' };
       }
       var row = { place: Number(m[1]), pseudonym: m[2].trim() };
-      if (m[3] && m[3].trim()) { row.detail = m[3].trim(); }
+      // "English note | Norwegian note": a second bar starts the Norwegian.
+      var notes = String(m[3] || '').split('|');
+      var en = (notes[0] || '').trim();
+      var nb = notes.slice(1).join('|').trim();
+      if (en) { row.detail = en; }
+      if (nb) { row.detail_nb = nb; }
       out.push(row);
     }
     out.sort(function (a, b) { return a.place - b.place; });
@@ -1720,6 +1728,10 @@
     $('hof-photo').value = '';
     $('hof-photo-alt').value = e.photo_alt || '';
     $('hof-album').value = e.album_url || '';
+    $('hof-season-nb').value = e.season_nb || '';
+    $('hof-title-nb').value = e.title_nb || '';
+    $('hof-description-nb').value = e.description_nb || '';
+    $('hof-photo-alt-nb').value = e.photo_alt_nb || '';
     var cur = $('hof-photo-current');
     if (e.photo_url) {
       cur.innerHTML = 'Current photo: <a class="link-gold" href="' + S.escapeHtml(e.photo_url) +
@@ -1738,7 +1750,8 @@
   function loadHof() {
     return S.client().from('v_hall_of_fame_entries')
       .select('id,kind,season,title,held_on,date_precision,venue,start_time,end_time,' +
-        'players,description,photo_url,photo_alt,album_url,results')
+        'players,description,photo_url,photo_alt,album_url,results,' +
+        'season_nb,title_nb,description_nb,photo_alt_nb')
       .order('held_on', { ascending: false })
       .then(function (r) {
         if (r.error) { throw r.error; }
@@ -1858,7 +1871,11 @@
           p_photo_url: photoUrl || '',
           p_photo_alt: $('hof-photo-alt').value.trim(),
           p_album_url: $('hof-album').value.trim(),
-          p_results: parsed.list
+          p_results: parsed.list,
+          p_season_nb: $('hof-season-nb').value.trim(),
+          p_title_nb: $('hof-title-nb').value.trim(),
+          p_description_nb: $('hof-description-nb').value.trim(),
+          p_photo_alt_nb: $('hof-photo-alt-nb').value.trim()
         });
       })
       .then(function (row) {

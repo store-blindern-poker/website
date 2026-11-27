@@ -60,6 +60,16 @@
   </url>
   <url>
     <loc>https://storeblindernpoker.org/hall-of-fame</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://storeblindernpoker.org/hall-of-fame"/>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://storeblindernpoker.org/no/hall-of-fame"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://storeblindernpoker.org/hall-of-fame"/>
+    <lastmod>2026-11-27</lastmod>
+  </url>
+  <url>
+    <loc>https://storeblindernpoker.org/no/hall-of-fame</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://storeblindernpoker.org/hall-of-fame"/>
+    <xhtml:link rel="alternate" hreflang="nb" href="https://storeblindernpoker.org/no/hall-of-fame"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://storeblindernpoker.org/hall-of-fame"/>
     <lastmod>2026-11-27</lastmod>
   </url>
   <url>

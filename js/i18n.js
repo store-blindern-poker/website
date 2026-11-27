@@ -161,7 +161,38 @@
 
     /* Glued in front of a date by osloDayPhrase. */
     'when.tomorrow': 'i morgen',
-    'when.on': 'på'
+    'when.on': 'på',
+
+    /* js/halloffame.js. The entries themselves carry their own Norwegian
+     * (title_nb and friends, 0028); these are only the words around them.
+     * "leder på poeng," is glued between a pseudonym and a number. */
+    'hof.finalToCome': 'Finalen gjenstår',
+    'hof.leads': 'leder på poeng,',
+    'hof.inPlay': 'Sesongen pågår',
+    'hof.notRecorded': 'Ikke registrert',
+    'hof.theFinal': 'Finalen',
+    'hof.finalOn': 'Finale,',
+    'hof.noFinals': 'Ingen finaler registrert ennå.',
+    'hof.kind.final': 'Sesongfinale',
+    'hof.kind.special': 'Spesialturnering',
+    'hof.kind.tournament': 'Turnering',
+    'hof.champion': 'Mester',
+    'hof.winner': 'Vinner',
+    'hof.second': 'Andreplass',
+    'hof.third': 'Tredjeplass',
+    'hof.noDate': 'Nøyaktig dato er ikke registrert',
+    'hof.players': 'spillere',
+    'hof.fullResults': 'Alle resultater',
+    'hof.place': 'Plass',
+    'hof.player': 'Spiller',
+    'hof.notes': 'Notater',
+    'hof.photoFrom': 'Bilde fra',
+    'hof.album': 'Bilder fra kvelden',
+    'hof.empty': 'Ingenting skrevet ennå. Den første finalen havner her.',
+    'hof.byRound': 'runde for runde',
+    'hof.noWinners': 'Ingen resultater i pluss registrert',
+    'hof.standalone': 'Frittstående, ingen poeng',
+    'hof.night': 'Kveld'
   };
 
   window.SBP_I18N = {
