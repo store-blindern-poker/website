@@ -90,8 +90,8 @@
                 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var WEEKDAYS = I18N.weekdays(false) || ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
-  // The club's standing hours, for a night the database knows about and the
-  // file does not. See nightToEvent: nights has no time column.
+  // The club's standing hours, for a night with no start_time or end_time
+  // set in the console and no row in the file. See nightToEvent.
   var HOUSE_START = '18:00';
   var HOUSE_END = '20:30';
 
@@ -121,6 +121,13 @@
   function isIso(v) { return /^\d{4}-\d{2}-\d{2}$/.test(isoOf(v)); }
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+
+  // Postgres time arrives as "18:00:00"; the cards and eventDate() want
+  // "18:00". Anything else is treated as not set.
+  function hhmm(t) {
+    var m = /^(\d{2}):(\d{2})/.exec(String(t == null ? '' : t));
+    return m ? m[1] + ':' + m[2] : '';
+  }
 
   // Today where the reader is, which for this audience is Oslo. The view
   // filters on the database's UTC date instead, so for an hour or two after
@@ -230,7 +237,7 @@
    * missing night was visible to nobody, which is why it survived until
    * after the mail went out.
    * ------------------------------------------------------------------ */
-  var NIGHT_COLS = 'played_on,title,location,location_url';
+  var NIGHT_COLS = 'played_on,title,location,location_url,start_time,end_time';
 
   function fetchNightsList() {
     var client = anonClient();
@@ -306,13 +313,10 @@
    *
    * Two fields the view does not carry, and it matters which is which.
    *
-   * TIME. nights has no start or end column, so a night that does not run
-   * the usual 18:00 to 20:30 cannot be advertised correctly from the console
-   * at all. Where data/events.json still has a row for the same date we take
-   * its time, its end and its "doors at 17:30" note, because a human wrote
-   * those on purpose. Otherwise the house hours, which the page header states
-   * anyway. This is the one thing on the card the console cannot correct, and
-   * the honest fix is columns on nights plus fields in admin.html.
+   * TIME. Since 0026 a night carries start_time and end_time, set from the
+   * console, and those win. NULL means nobody set one, so the file's row for
+   * the same date is next (a human wrote it on purpose), then the house
+   * hours. The "doors at 17:30" note still only comes from the file.
    *
    * DESCRIPTION and SIGN-UP LINK. Same source, same reason. The paragraph
    * that welcomes a first timer is copy, not data, and a committed file is
@@ -334,8 +338,8 @@
       // title is nullable in the database, and this view carries no night_no
       // to build "Round 3" out of, so a nameless night still needs a name.
       title: String(row.title || '').trim() || 'Poker night',
-      time: (copy && copy.time) || HOUSE_START,
-      endTime: (copy && copy.endTime) || HOUSE_END,
+      time: hhmm(row.start_time) || (copy && copy.time) || HOUSE_START,
+      endTime: hhmm(row.end_time) || (copy && copy.endTime) || HOUSE_END,
       timeNote: (copy && copy.timeNote) || '',
       location: venue,
       // The room and its map move TOGETHER: a "Find the room" button on a

@@ -133,7 +133,7 @@
     'counts_as_round,affects_points,stack_size,attendance_bonus,entry_count,' +
     'unreported_count,chips_in,chips_out,chip_balance,opened_at,closed_at,' +
     'settled_at,settled_by,revision,created_at,reports_close_at,' +
-    'location,location_url,notes,capacity,deleted_at';
+    'location,location_url,notes,capacity,deleted_at,start_time,end_time';
 
   /* The night this screen opens on: the NEWEST night still taking reports,
    * open or reconciling (members may still report while the organisers
@@ -390,10 +390,14 @@
      * P0030 that night is full, and it says how full. NOT P0022: take_rebuy
      *       already uses that one for "check in first", and js/report.js
      *       branches on it.
-     * P0070 that night has been removed */
+     * P0070 that night has been removed
+     * P0063 a start or end time that is not a time (0026)
+     * P0065 a hall of fame entry without a title, season or date (0027)
+     * P0066 hall of fame results that are not place + pseudonym (0027) */
     if (code === 'P0050' || code === 'P0051' || code === 'P0053' ||
         code === 'P0060' || code === 'P0061' || code === 'P0062' ||
-        code === 'P0030' || code === 'P0070') {
+        code === 'P0030' || code === 'P0070' || code === 'P0063' ||
+        code === 'P0065' || code === 'P0066') {
       var said = msg.charAt(0).toUpperCase() + msg.slice(1);
       return /[.!?]$/.test(said) ? said : said + '.';
     }

@@ -4,8 +4,8 @@
  * server-side anyway (SECURITY DEFINER RPCs self-check), the client gate
  * only decides what to render.
  *
- * RPCs used here: create_night (TEN arguments since migration 0012, the
- * 8-argument version was dropped), update_night (NULL means "leave this
+ * RPCs used here: create_night (TWELVE arguments since migration 0026, the
+ * older shapes were dropped), save_hof_entry and remove_hof_entry (0027), update_night (NULL means "leave this
  * field alone", '' clears a text field), open_night, close_reporting, settle_night,
  * check_in(p_night_id, p_member_id), admin proxy path, no p_code needed,
  * report_entry(p_night_id, p_final_stack, p_rebuy_chips, p_member_id,
@@ -291,6 +291,7 @@
 
     $('detail-title').textContent = n.title || ('Night ' + n.night_no);
     $('detail-meta').textContent = n.played_on +
+      ' · ' + (hhmm(n.start_time) || '18:00') + ' to ' + (hhmm(n.end_time) || '20:30') +
       ' · stack ' + S.fmt(n.stack_size) +
       ' · bonus +' + S.fmt(n.attendance_bonus) +
       (n.capacity ? ' · ' + S.fmt(n.capacity) + ' seats' : '') +
@@ -527,6 +528,8 @@
     $('edit-notes').value = n.notes || '';
     $('edit-capacity').value = n.capacity == null ? '' : String(n.capacity);
     $('edit-date').value = String(n.played_on || '').slice(0, 10);
+    $('edit-start').value = hhmm(n.start_time);
+    $('edit-end').value = hhmm(n.end_time);
     $('edit-kind').value = n.kind || 'tournament';
     $('edit-stack').value = n.stack_size == null ? '' : String(n.stack_size);
     $('edit-bonus').value = n.attendance_bonus == null ? '' : String(n.attendance_bonus);
@@ -566,6 +569,13 @@
   });
   $('edit-cancel').addEventListener('click', closeEdit);
 
+  /* "18:00" out of whatever the database sent ("18:00:00"), or '' for none.
+   * Postgres time comes back with seconds; <input type="time"> wants HH:MM. */
+  function hhmm(t) {
+    var m = /^(\d{2}):(\d{2})/.exec(String(t == null ? '' : t));
+    return m ? m[1] + ':' + m[2] : '';
+  }
+
   /* A trimmed text field, or null when it did not change. An emptied box
    * returns '', which is how update_night clears the column. */
   function textChange(id, current) {
@@ -592,6 +602,13 @@
     put('p_location', textChange('edit-location', n.location));
     put('p_location_url', textChange('edit-location-url', n.location_url));
     put('p_notes', textChange('edit-notes', n.notes));
+
+    // Times never freeze. Compared as HH:MM, so "18:00" against a stored
+    // "18:00:00" is not a change. '' clears it back to the house hours.
+    var start = $('edit-start').value;
+    var end = $('edit-end').value;
+    if (start !== hhmm(n.start_time)) { put('p_start_time', start); }
+    if (end !== hhmm(n.end_time)) { put('p_end_time', end); }
 
     // Seats never freeze: the cap changes nothing already scored, and a
     // room swap on the day is exactly when it needs changing. An emptied
@@ -1562,10 +1579,12 @@
     var bonus = S.parseChips($('create-bonus').value);
     var kind = $('create-kind').value;
     msg($('create-msg'), 'Creating…', 'busy');
-    // create_night takes ten arguments since migration 0012: the venue is a
-    // database field now, and the 8-argument version was DROPPED, so a call
-    // that leaves p_location and p_location_url off fails outright.
+    // create_night takes twelve arguments since migration 0026 (the two
+    // times). Older shapes were DROPPED; the times may be left off, they
+    // default to NULL, which the events page reads as the house hours.
     rpc('create_night', {
+      p_start_time: $('create-start').value || null,
+      p_end_time: $('create-end').value || null,
       p_season_id: ctx.season.season_id,
       p_played_on: date,
       p_title: $('create-title').value.trim() || null,
@@ -1581,6 +1600,8 @@
       $('create-title').value = '';
       $('create-location').value = '';
       $('create-location-url').value = '';
+      $('create-start').value = '';
+      $('create-end').value = '';
       return loadNights().then(function () {
         if (night) { selectNight(night); }
       });
@@ -1631,6 +1652,242 @@
     }).catch(function (err) {
       msg($('season-msg'), S.friendlyError(err), 'error');
     });
+  });
+
+  /* ------------------------------------------------------------------
+   * Hall of fame entries (0027)
+   *
+   * One form for adding and correcting. Reads v_hall_of_fame_entries, the
+   * same view the public page reads, so what is in the form is what is on
+   * the page. Writes through save_hof_entry(), which takes the whole row
+   * every time: an emptied box clears its field.
+   *
+   * Results are typed one per line, "1. Whiskey | Started on 42,700", and
+   * parsed here into [{place, pseudonym, detail}]. The server checks the
+   * shape again; this parser is only about giving the organiser a useful
+   * sentence before anything is sent.
+   *
+   * The photo is shrunk to 1600px on the long side and re-encoded as JPEG on
+   * this device before upload, so a 12 MB phone photo goes up as a few
+   * hundred kilobytes. Uploaded to the public hall-of-fame bucket under a
+   * fresh name each time, so replacing a photo never serves a stale cache.
+   * ------------------------------------------------------------------ */
+  var hofEntries = [];
+
+  function hofCurrent() {
+    var id = $('hof-pick').value;
+    return hofEntries.filter(function (x) { return x.id === id; })[0] || null;
+  }
+
+  function resultsToText(list) {
+    return (list || []).map(function (r) {
+      return r.place + '. ' + r.pseudonym + (r.detail ? ' | ' + r.detail : '');
+    }).join('\n');
+  }
+
+  /* Returns { list } or { error }, never throws. */
+  function parseResults(text) {
+    var out = [];
+    var lines = String(text || '').split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) { continue; }
+      var m = /^(\d{1,3})\s*[.)]?\s+([^|]+?)\s*(?:\|\s*(.*))?$/.exec(line);
+      if (!m) {
+        return { error: 'Line ' + (i + 1) + ' needs a place number first, like "3. Kitaï".' };
+      }
+      var row = { place: Number(m[1]), pseudonym: m[2].trim() };
+      if (m[3] && m[3].trim()) { row.detail = m[3].trim(); }
+      out.push(row);
+    }
+    out.sort(function (a, b) { return a.place - b.place; });
+    return { list: out };
+  }
+
+  function fillHof(entry) {
+    var e = entry || {};
+    $('hof-kind').value = e.kind || 'final';
+    $('hof-season').value = e.season || '';
+    $('hof-title').value = e.title || '';
+    $('hof-date').value = String(e.held_on || '').slice(0, 10);
+    $('hof-date-rough').checked = e.date_precision === 'season';
+    $('hof-players').value = e.players == null ? '' : String(e.players);
+    $('hof-venue').value = e.venue || '';
+    $('hof-start').value = hhmm(e.start_time);
+    $('hof-end').value = hhmm(e.end_time);
+    $('hof-description').value = e.description || '';
+    $('hof-results').value = resultsToText(e.results);
+    $('hof-photo').value = '';
+    $('hof-photo-alt').value = e.photo_alt || '';
+    $('hof-album').value = e.album_url || '';
+    var cur = $('hof-photo-current');
+    if (e.photo_url) {
+      cur.innerHTML = 'Current photo: <a class="link-gold" href="' + S.escapeHtml(e.photo_url) +
+        '" target="_blank" rel="noopener">open</a>. Choose a file below to replace it, or ' +
+        '<a class="link-gold" href="#" id="hof-photo-clear">remove it</a>.';
+      cur.setAttribute('data-url', e.photo_url);
+      S.show(cur, true);
+    } else {
+      cur.innerHTML = '';
+      cur.removeAttribute('data-url');
+      S.show(cur, false);
+    }
+    S.show($('hof-remove'), !!e.id);
+  }
+
+  function loadHof() {
+    return S.client().from('v_hall_of_fame_entries')
+      .select('id,kind,season,title,held_on,date_precision,venue,start_time,end_time,' +
+        'players,description,photo_url,photo_alt,album_url,results')
+      .order('held_on', { ascending: false })
+      .then(function (r) {
+        if (r.error) { throw r.error; }
+        var keep = $('hof-pick').value;
+        hofEntries = r.data || [];
+        $('hof-pick').innerHTML = '<option value="">New entry</option>' +
+          hofEntries.map(function (x) {
+            return '<option value="' + S.escapeHtml(x.id) + '">' +
+              S.escapeHtml(x.title + ' · ' + x.season) + '</option>';
+          }).join('');
+        $('hof-pick').value = keep;
+        if (!hofCurrent()) { $('hof-pick').value = ''; }
+        fillHof(hofCurrent());
+      })
+      .catch(function (err) {
+        msg($('hof-msg'), 'Could not load the hall of fame: ' + S.friendlyError(err), 'error');
+      });
+  }
+
+  $('hof-pick').addEventListener('change', function () {
+    msg($('hof-msg'), '', '');
+    fillHof(hofCurrent());
+  });
+
+  $('hof-photo-current').addEventListener('click', function (e) {
+    if (e.target && e.target.id === 'hof-photo-clear') {
+      e.preventDefault();
+      var cur = $('hof-photo-current');
+      cur.removeAttribute('data-url');
+      cur.textContent = 'The photo comes off when you save.';
+    }
+  });
+
+  /* A File in, a JPEG Blob out, no side longer than max. */
+  function shrinkPhoto(file, max) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var w = Math.round(img.naturalWidth * scale);
+        var h = Math.round(img.naturalHeight * scale);
+        var c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (blob) {
+          if (blob) { resolve(blob); } else { reject(new Error('Could not read that photo.')); }
+        }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('That file is not a photo this browser can read. Try a JPEG.'));
+      };
+      img.src = url;
+    });
+  }
+
+  function slugify(s) {
+    return String(s || 'entry').toLowerCase().normalize('NFKD')
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'entry';
+  }
+
+  function uploadPhoto(file, title, date) {
+    return shrinkPhoto(file, 1600).then(function (blob) {
+      var path = (date || 'undated') + '-' + slugify(title) + '-' +
+        Math.random().toString(36).slice(2, 8) + '.jpg';
+      var bucket = S.client().storage.from('hall-of-fame');
+      return bucket.upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+        .then(function (r) {
+          if (r.error) { throw r.error; }
+          return bucket.getPublicUrl(path).data.publicUrl;
+        });
+    });
+  }
+
+  $('hof-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var entry = hofCurrent();
+    var title = $('hof-title').value.trim();
+    var season = $('hof-season').value.trim();
+    var date = $('hof-date').value;
+    if (!title || !season || !date) {
+      msg($('hof-msg'), 'An entry needs a title, a season and a date. If the exact date is ' +
+        'lost, pick a day in the right season and tick the box under it.', 'error');
+      return;
+    }
+    var parsed = parseResults($('hof-results').value);
+    if (parsed.error) { msg($('hof-msg'), parsed.error, 'error'); return; }
+    var playersRaw = $('hof-players').value.trim();
+    var players = playersRaw === '' ? null : S.parseChips(playersRaw);
+    if (playersRaw !== '' && (players === null || players < 1)) {
+      msg($('hof-msg'), 'Players must be a whole number, e.g. 17. Leave it empty if nobody counted.', 'error');
+      return;
+    }
+
+    var file = $('hof-photo').files && $('hof-photo').files[0];
+    var keptUrl = $('hof-photo-current').getAttribute('data-url') || null;
+    msg($('hof-msg'), file ? 'Uploading the photo…' : 'Saving…', 'busy');
+
+    (file ? uploadPhoto(file, title, date) : Promise.resolve(keptUrl))
+      .then(function (photoUrl) {
+        if (file) { msg($('hof-msg'), 'Saving…', 'busy'); }
+        return rpc('save_hof_entry', {
+          p_id: entry ? entry.id : null,
+          p_kind: $('hof-kind').value,
+          p_season: season,
+          p_title: title,
+          p_held_on: date,
+          p_date_precision: $('hof-date-rough').checked ? 'season' : 'day',
+          p_venue: $('hof-venue').value.trim(),
+          p_start_time: $('hof-start').value || null,
+          p_end_time: $('hof-end').value || null,
+          p_players: players,
+          p_description: $('hof-description').value.trim(),
+          p_photo_url: photoUrl || '',
+          p_photo_alt: $('hof-photo-alt').value.trim(),
+          p_album_url: $('hof-album').value.trim(),
+          p_results: parsed.list
+        });
+      })
+      .then(function (row) {
+        msg($('hof-msg'), (entry ? 'Saved ✓' : 'Added ✓') + '. It is on the hall of fame now.', 'ok');
+        // A new row has no option until the list reloads, so hold its id and
+        // select it after.
+        var id = row && row.id;
+        return loadHof().then(function () {
+          if (id) { $('hof-pick').value = id; fillHof(hofCurrent()); }
+        });
+      })
+      .catch(function (err) {
+        msg($('hof-msg'), S.friendlyError(err), 'error');
+      });
+  });
+
+  $('hof-remove').addEventListener('click', function () {
+    var entry = hofCurrent();
+    if (!entry) { return; }
+    if (!window.confirm('Take "' + entry.title + '" off the hall of fame?\n' +
+        'It stays in the database and can be restored with SQL.')) { return; }
+    msg($('hof-msg'), 'Removing…', 'busy');
+    rpc('remove_hof_entry', { p_id: entry.id })
+      .then(function () {
+        $('hof-pick').value = '';
+        msg($('hof-msg'), 'Removed ✓', 'ok');
+        return loadHof();
+      })
+      .catch(function (err) { msg($('hof-msg'), S.friendlyError(err), 'error'); });
   });
 
   /* ------------------------------------------------------------------
@@ -2310,6 +2567,8 @@
           // Fire and forget: loadDirectory() catches everything itself, and
           // the console must stand whole even if the directory never loads.
           loadDirectory();
+          // Same rule: catches its own failure and says so in its own card.
+          loadHof();
           // Preselect the most relevant night: open > reconciling > next draft.
           var pick = null;
           ['open', 'reconciling', 'draft'].some(function (st) {

@@ -111,6 +111,20 @@
                 <label class="label" for="create-date">Date</label>
                 <input class="input" id="create-date" type="date" required>
               </div>
+              <!-- Empty means the house hours, 18:00 to 20:30. Both are
+                   public: they are the times on the events page card. -->
+              <div class="field-row">
+                <div class="field">
+                  <label class="label" for="create-start">Starts</label>
+                  <input class="input input--numeric" id="create-start" type="time" step="300">
+                </div>
+                <div class="field">
+                  <label class="label" for="create-end">Ends</label>
+                  <input class="input input--numeric" id="create-end" type="time" step="300">
+                </div>
+                <p class="help">Leave both empty for the usual <span class="mono">18:00</span> to
+                <span class="mono">20:30</span>. Shown on the events page.</p>
+              </div>
               <div class="field">
                 <label class="label" for="create-title">Title (optional)</label>
                 <input class="input" id="create-title" type="text" maxlength="80" placeholder="Round 3">
@@ -327,6 +341,21 @@
               <div class="field">
                 <label class="label" for="edit-date">Date</label>
                 <input class="input" id="edit-date" type="date">
+              </div>
+              <!-- Times never freeze: nothing is scored against them, and
+                   doors moving by half an hour on the day is normal. -->
+              <div class="field-row">
+                <div class="field">
+                  <label class="label" for="edit-start">Starts</label>
+                  <input class="input input--numeric" id="edit-start" type="time" step="300">
+                </div>
+                <div class="field">
+                  <label class="label" for="edit-end">Ends</label>
+                  <input class="input input--numeric" id="edit-end" type="time" step="300">
+                </div>
+                <p class="help">Public, on the events page. Clear both to go back to the usual
+                <span class="mono">18:00</span> to <span class="mono">20:30</span>.
+                These still change after check-in.</p>
               </div>
               <div class="field">
                 <label class="label" for="edit-kind">Kind</label>
@@ -649,6 +678,113 @@
                 <p class="form-msg" id="season-msg" role="status" aria-live="polite"></p>
               </form>
             </div>
+
+          </section>
+
+          <!-- ============ Hall of fame (0027) ============
+               One entry per finished tournament: a write-up, a photo and the
+               results, shown on /hall-of-fame. The winner of a "final" entry
+               is that season's champion; there is no other champion field.
+               Everything here is public, under pseudonyms. -->
+          <hr class="rule">
+          <section aria-labelledby="hof-admin-title" style="margin-bottom: var(--space-3xl);">
+            <h2 class="card__title" id="hof-admin-title">Hall of fame</h2>
+            <form class="card" id="hof-form">
+              <div class="field">
+                <label class="label" for="hof-pick">Entry</label>
+                <select class="input" id="hof-pick">
+                  <option value="">New entry</option>
+                </select>
+                <p class="help">Pick an entry to correct it, or start a new one after a final or a
+                special. Public at <a class="link-gold" href="hall-of-fame.html">/hall-of-fame</a>.</p>
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label class="label" for="hof-kind">Kind</label>
+                  <select class="input" id="hof-kind">
+                    <option value="final">Season final (winner is champion)</option>
+                    <option value="special">Special tournament</option>
+                    <option value="tournament">Other tournament</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label class="label" for="hof-season">Season</label>
+                  <input class="input" id="hof-season" type="text" maxlength="60"
+                         placeholder="Season 3, Fall 2026">
+                </div>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-title">Title</label>
+                <input class="input" id="hof-title" type="text" maxlength="80" placeholder="Season 3 final">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label class="label" for="hof-date">Date</label>
+                  <input class="input" id="hof-date" type="date">
+                </div>
+                <div class="field">
+                  <label class="label" for="hof-players">Players</label>
+                  <input class="input input--numeric" id="hof-players" type="text" inputmode="numeric" placeholder="17">
+                </div>
+                <div class="choice-row" style="grid-column: 1 / -1;">
+                  <label class="choice">
+                    <input type="checkbox" id="hof-date-rough">
+                    <span>Exact date not known: show the season only</span>
+                  </label>
+                </div>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-venue">Venue (optional)</label>
+                <input class="input" id="hof-venue" type="text" maxlength="200" placeholder="Abelstua, Nils Henrik Abels Hus">
+              </div>
+              <div class="field-row">
+                <div class="field">
+                  <label class="label" for="hof-start">Started (optional)</label>
+                  <input class="input input--numeric" id="hof-start" type="time" step="300">
+                </div>
+                <div class="field">
+                  <label class="label" for="hof-end">Ended (optional)</label>
+                  <input class="input input--numeric" id="hof-end" type="time" step="300">
+                </div>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-description">What happened</label>
+                <textarea class="input" id="hof-description" rows="4" maxlength="1500"
+                          placeholder="Seventeen finalists on a Sunday in Abelstua. The last hand: A2 against K4, and the ace held."></textarea>
+                <p class="help">A few plain sentences. Pseudonyms only, never real names.</p>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-results">Results</label>
+                <textarea class="input mono" id="hof-results" rows="8"
+                          placeholder="1. Whiskey | Started on 42,700. Winner&#10;2. The Goass | Out in level 21&#10;3. Kitaï"></textarea>
+                <p class="help">One player per line: place, pseudonym, and after a <span class="mono">|</span>
+                anything else worth keeping. The top three go on the podium, the rest under
+                "Full results". Shared places are fine: two lines with the same number.</p>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-photo">Photo (optional)</label>
+                <div id="hof-photo-current" class="help" hidden style="margin-bottom: var(--space-sm);"></div>
+                <input class="input" id="hof-photo" type="file" accept="image/jpeg,image/png,image/webp">
+                <p class="help">Shrunk to 1600px on this device before upload. Only photos everyone in
+                them is happy to have public, the same rule as the club's Facebook.</p>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-photo-alt">Photo description</label>
+                <input class="input" id="hof-photo-alt" type="text" maxlength="200"
+                       placeholder="The top three in Abelstua, holding their prizes">
+                <p class="help">For screen readers. Say what is in the picture.</p>
+              </div>
+              <div class="field">
+                <label class="label" for="hof-album">Album link (optional)</label>
+                <input class="input" id="hof-album" type="url" maxlength="500" inputmode="url"
+                       autocapitalize="off" spellcheck="false" placeholder="https://photos.google.com/share/…">
+              </div>
+              <div style="display: flex; gap: var(--space-sm); flex-wrap: wrap;">
+                <button class="btn btn--primary" id="hof-save" type="submit">Save entry</button>
+                <button class="btn btn--ghost" id="hof-remove" type="button" hidden>Remove entry</button>
+              </div>
+              <p class="form-msg" id="hof-msg" role="status" aria-live="polite"></p>
+            </form>
           </section>
 
           <!-- ============ Members: the directory and the organiser roles ============
@@ -753,6 +889,7 @@
         <div class="footer__links">
           <a href="events.html" class="footer__link">Events</a>
           <a href="leaderboard.html" class="footer__link">Leaderboard</a>
+          <a href="hall-of-fame.html" class="footer__link">Hall of fame</a>
           <a href="rules.html" class="footer__link">Rules</a>
           <a href="login.html" class="footer__link">Member login</a>
           <a href="privacy.html" class="footer__link">Privacy</a>

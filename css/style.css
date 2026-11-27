@@ -4577,3 +4577,253 @@ select.input {
   .table th.trend,
   .table td.trend { display: none; }
 }
+
+/* ==========================================================================
+   HALL OF FAME (hall-of-fame.html, js/halloffame.js)
+   Three ruled lists, no card grid: the champions roll, one article per
+   tournament (photo beside the write-up from 900px up), and this season's
+   rounds. Brass marks the champion and nothing else.
+   ========================================================================== */
+
+/* ---- Champions roll: season, name, link. One sharp row each. ---------- */
+.hof-roll {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.hof-roll__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-xs);
+  padding: var(--space-lg) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+@media (min-width: 640px) {
+  .hof-roll__row {
+    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: var(--space-lg);
+  }
+}
+
+.hof-roll__season {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--cream-mute);
+}
+
+.hof-roll__name {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3.2vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--brass);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hof-roll__row--open .hof-roll__name {
+  color: var(--cream-dim);
+  font-style: italic;
+  font-weight: 400;
+}
+
+.hof-roll__note {
+  font-size: 0.9rem;
+  color: var(--cream-dim);
+}
+
+/* ---- One tournament ------------------------------------------------------ */
+.hof-entry {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-xl);
+  padding: var(--space-2xl) 0;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: calc(var(--nav-height) + var(--space-lg));
+}
+
+.hof-entry:first-child { border-top: 0; padding-top: 0; }
+
+@media (min-width: 900px) {
+  .hof-entry {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: var(--space-3xl);
+    align-items: start;
+  }
+  .hof-entry--nophoto { grid-template-columns: minmax(0, 1fr); max-width: 760px; }
+}
+
+.hof-entry__photo {
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.hof-entry__photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 72vh;
+  object-fit: cover;
+}
+
+.hof-entry__title {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  color: var(--cream);
+  margin-bottom: var(--space-sm);
+}
+
+.hof-entry__meta {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--cream-mute);
+  line-height: 1.6;
+  margin-bottom: var(--space-lg);
+}
+
+.hof-entry__text {
+  color: var(--cream-dim);
+  line-height: 1.55;
+  max-width: 60ch;
+  margin-bottom: var(--space-xl);
+}
+
+.hof-entry__podium { margin-bottom: var(--space-lg); }
+
+/* The podium here carries names only: the full list has the numbers. */
+.hof-entry__podium .podium__place { grid-template-columns: auto 1fr; }
+.hof-entry__podium .podium__points { display: none; }
+
+.hof-entry__more summary {
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--cream);
+  padding: var(--space-sm) 0;
+  transition: color var(--dur) var(--ease);
+}
+
+.hof-entry__more summary:hover { color: var(--brass-lift); }
+
+.hof-entry__more summary:focus-visible {
+  outline: 2px solid var(--brass);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
+
+.hof-entry__more .table-wrapper { margin-top: var(--space-sm); }
+
+.hof-entry__detail {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--cream-dim);
+}
+
+.hof-entry__album { margin-top: var(--space-lg); font-size: 0.9rem; }
+
+/* ---- This season, round by round ----------------------------------------- */
+.hof-rounds {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+}
+
+.hof-rounds__row {
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  gap: var(--space-xs) var(--space-md);
+  padding: var(--space-md) 0;
+  border-bottom: 1px solid var(--border);
+  transition: background-color var(--dur) var(--ease);
+}
+
+.hof-rounds__row:hover { background-color: var(--surface); }
+
+@media (min-width: 900px) {
+  .hof-rounds__row {
+    grid-template-columns: 4.5rem minmax(0, 12rem) minmax(0, 1fr);
+    align-items: baseline;
+  }
+}
+
+.hof-rounds__date {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--cream-mute);
+}
+
+.hof-rounds__title {
+  font-weight: 600;
+  color: var(--cream);
+}
+
+.hof-rounds__players {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--cream-mute);
+}
+
+.hof-rounds__podium {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-xs) var(--space-lg);
+}
+
+@media (min-width: 900px) {
+  .hof-rounds__podium { grid-column: auto; }
+}
+
+.hof-rounds__pick {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.hof-rounds__place {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--cream-mute);
+}
+
+.hof-rounds__who {
+  color: var(--cream-dim);
+  overflow-wrap: anywhere;
+}
+
+.hof-rounds__pick--1 .hof-rounds__who { color: var(--cream); font-weight: 600; }
+.hof-rounds__pick--1 .hof-rounds__place { color: var(--brass); }
+
+.hof-rounds__pts {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.8rem;
+  color: var(--felt-lift);
+}
+
+.hof-rounds__none {
+  font-size: 0.85rem;
+  color: var(--cream-mute);
+}
+
+/* A name is read as one word; the notes column is the one that wraps. */
+.hof-entry__more td:nth-child(2) { white-space: nowrap; }

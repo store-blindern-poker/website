@@ -31,6 +31,8 @@ so the two should never drift.
 | `0023_live_survives_recompute.sql` | Refresh the live columns after `recompute_season` rebuilds the table, not before |
 | `0024_leaderboard_movement.sql` | `points_delta` and `places_moved` on the board, rebased when a night opens |
 | `0025_leaderboard_history.sql` | Per-member balance series for the current season, drawn as a trend line |
+| `0026_night_times_and_hall_of_fame.sql` | `start_time` and `end_time` on a night; public views of past nights and podiums. Its champion field is removed again by 0027 |
+| `0027_hall_of_fame_entries.sql` | Hall of fame entries (write-up, photo, results), the photo bucket, Season 1 and 2 history |
 
 ## The rule that matters
 
